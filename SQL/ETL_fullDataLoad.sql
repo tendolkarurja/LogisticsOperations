@@ -45,6 +45,8 @@ CREATE TABLE fact_shipment (
         REFERENCES dim_time(time_id)
 );
 
+select * from fact_shipment;
+
 alter table fact_shipment
 add column corridor_id int;
 
@@ -121,14 +123,14 @@ JOIN dim_weather w
 JOIN dim_time ti
     ON l.shipment_date = ti.shipment_date;
 
-select * from fact_shipment;
+select * from dim_corridor;
 
 -- Handling columns or values that were originally missed out
 UPDATE fact_shipment f
 SET corridor_id = c.corridor_id
 FROM dim_corridor c
-WHERE LEAST(f.origin_port_id, f.destination_port_id) = c.port1_id
-  AND GREATEST(f.origin_port_id, f.destination_port_id) = c.port2_id
+WHERE LEAST(f.origin_port_id, f.destination_port_id) = c.origin_port_id
+  AND GREATEST(f.origin_port_id, f.destination_port_id) = c.destination_port_id;
 
 alter table fact_shipment
 add column disruption bool
@@ -183,7 +185,23 @@ WHERE f.transport_id = tr.transport_id
   AND f.carrier_reliability_score = l.carrier_reliability_score
   AND f.lead_time_days = l.lead_time_days;
 
+select * from fact_shipment
+
+
+-- creating distance_km column in fact_shipment, which was missed out earlier
+alter table fact_shipment
+add column distance_km decimal;
+
+select * from logistics;
+
+--adding relevant distance values in the newly added column
+UPDATE fact_shipment f
+SET distance_km = l.distance_km
+FROM logistics l
+WHERE f.shipmentId = l.shipment_id;
+
 select * from fact_shipment;
+
 
 SELECT
     COUNT(*) FILTER (WHERE origin_port_id IS NULL) AS null_origin,
